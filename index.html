@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="author" content="Rafael Mafra">
-<meta name="version" content="1.0.0">
+<meta name="version" content="1.1.0">
 <title>FocoTime, cronômetro de foco</title>
 <meta name="claude:search" content="Cronômetro de foco em português para pessoas com TDAH e hiperfoco. Um timer redondo giratório com dígitos grandes e um anel mostra o tempo diminuindo, alertas sobem de intensidade quando o prazo estoura, há pausas guiadas, lista para estacionar ideias e histórico de tempo previsto e real. Parecido com Time Timer e Pomodoro.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -70,6 +70,47 @@ li{display:flex;justify-content:space-between;gap:10px;align-items:center;border
 .checks label{font-weight:400;display:flex;gap:10px;align-items:center;margin:0;min-height:34px}
 .checks input{width:20px;height:20px;accent-color:var(--tide)}
 @media (prefers-reduced-motion:no-preference){.pulse{animation:pulse 2.4s ease-in-out infinite}@keyframes pulse{50%{transform:scale(1.035)}}}
+.col{display:grid;gap:20px;min-width:0}
+.blocks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media (min-width:520px) and (max-width:760px),(min-width:960px){.blocks{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.blocks button{text-align:left;display:grid;gap:2px;padding:12px}
+.blocks b{font:800 1.4rem var(--display)}
+.care{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.care button{padding:8px 4px;font-size:.85rem;line-height:1.3}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.stats div{background:var(--calm);border-radius:12px;padding:8px 12px}
+.stats b{display:block;font:800 1.5rem var(--display)}
+.done-idea{text-decoration:line-through;color:var(--muted)}
+li label{display:flex;gap:10px;align-items:center;font-weight:400;margin:0}
+li input{width:18px;height:18px;accent-color:var(--tide);flex:none}
+input[type=range]{flex:1;min-width:120px;accent-color:var(--tide)}
+body.zen aside,body.zen #quick,body.zen #timeline{display:none}
+body.zen main{grid-template-columns:minmax(0,560px);justify-content:center}
+kbd{border:1px solid var(--line);border-radius:5px;padding:0 5px;font:inherit;font-size:.85em}
+a{color:var(--tide)}
+[data-icon]::before{content:attr(data-icon);content:attr(data-icon) / "";margin-right:.4em;font-style:normal}
+.blocks b{white-space:nowrap}
+.blocks b::before{font-size:1.1rem}
+.care button span{display:block;font-size:1.4rem}
+input[type=date]{background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:6px 10px;font:inherit;color:inherit;min-height:36px}
+#ideas li{flex-wrap:wrap}
+#ideas input[type=date]{font-size:.85rem;min-height:30px;padding:2px 6px}
+.gantt{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+.g-in{position:relative;--d:34px;min-width:100%}
+.g-head{display:flex;border-bottom:1px solid var(--line);height:46px}
+.g-day{width:var(--d);flex:none;text-align:center;font-size:.8rem;color:var(--muted);padding-top:22px;position:relative;white-space:nowrap}
+.g-day em{position:absolute;top:2px;left:4px;font-style:normal;font-weight:700;color:var(--ink)}
+.g-day.today span{background:var(--over);color:#fff;border-radius:99px;padding:2px 6px;font-weight:700}
+.g-we{position:absolute;top:46px;bottom:0;width:var(--d);background:var(--calm);opacity:.45}
+.g-now{position:absolute;top:44px;bottom:0;width:2px;background:var(--over)}
+.g-row{position:relative;height:46px}
+.g-bar{position:absolute;top:6px;height:34px;border-radius:9px;border:1px solid var(--tide);background:var(--calm);display:flex;align-items:center;gap:8px;padding:0 10px;white-space:nowrap;font-size:.88rem}
+.g-bar.late{border-color:var(--over)}
+.g-bar.open{border-style:dashed}
+.g-bar.ok{border-color:var(--line);opacity:.65}
+.pill{border-radius:99px;padding:0 8px;font-size:.78rem;font-weight:700;background:var(--tide);color:var(--on-tide)}
+.late .pill{background:var(--over);color:#fff}
+.ok .pill{background:var(--muted);color:var(--surface)}
 </style>
 </head>
 <body>
@@ -77,23 +118,25 @@ li{display:flex;justify-content:space-between;gap:10px;align-items:center;border
   <header>
     <div><h1>FocoTime</h1><div class="muted">O tempo que você vê passar, mesmo em hiperfoco.</div></div>
     <div class="row">
-      <button class="small" id="soundBtn" aria-pressed="true">Som ligado</button>
       <button class="small" id="miniBtn" hidden>Mini relógio flutuante</button>
+      <button class="small" id="installBtn">Fixar na barra</button>
+      <button class="small" id="shareBtn">Compartilhar</button>
+      <button class="small" id="zenBtn" aria-pressed="false">Zen</button>
+      <button class="small" id="soundBtn" aria-pressed="true">Som ligado</button>
+      <button class="small" id="testBtn">Testar som</button>
+      <button class="small" id="themeBtn">Tema</button>
       <button class="small" id="notifyBtn" hidden>Ativar notificações</button>
     </div>
   </header>
 
   <main>
+    <div class="col">
     <section class="card stack" aria-label="Cronômetro">
       <form id="setup" class="stack">
         <div>
-          <label for="task">Em que você vai focar agora?</label>
+          <label for="task" data-icon="🎯">Em que você vai focar agora?</label>
           <input type="text" id="task" maxlength="80" placeholder="Ex.: revisar o relatório semanal" autocomplete="off">
           <div class="muted" id="resume" hidden></div>
-        </div>
-        <div>
-          <label>Por quanto tempo?</label>
-          <div class="row" id="presets"></div>
         </div>
         <div class="muted" id="calib"></div>
       </form>
@@ -108,36 +151,69 @@ li{display:flex;justify-content:space-between;gap:10px;align-items:center;border
       </div>
       <div class="muted hint" id="hint">Gire o aro para ajustar os minutos. Em 00:00 vira cronômetro.</div>
 
-      <div class="banner" id="banner" role="status" hidden></div>
+      <div class="muted hint" id="endsAt"></div>
+      <div class="hint" id="breath" hidden></div>
+      <div class="banner row" id="banner" role="status" hidden><span id="bannerText" style="flex:1"></span><button type="button" class="small" id="bannerOk">Feito</button></div>
 
       <div class="row center" id="idleBtns"><button class="primary" id="startBtn">Começar foco</button></div>
       <div class="row center" id="runBtns" hidden>
         <button id="pauseBtn">Pausar</button>
+        <button id="plusBtn">+5 min</button>
+        <button id="resetBtn">Reiniciar</button>
         <button class="primary" id="doneBtn">Terminei</button>
         <button id="stopBtn">Parar e anotar próximo passo</button>
       </div>
+      <div class="muted hint">Atalhos: <kbd>Espaço</kbd> iniciar/pausar · <kbd>P</kbd> mini relógio · <kbd>M</kbd> som · <kbd>Z</kbd> Zen</div>
     </section>
 
+    <section class="card stack" id="quick">
+      <div><h2 data-icon="⚡">Início em 1 clique</h2><div class="muted">Toque num bloco e o foco já começa.</div></div>
+      <div class="blocks" id="presets"></div>
+      <div class="row">
+        <button type="button" class="small" id="minus5">-5</button>
+        <input type="range" id="range" min="0" max="180" aria-label="Minutos personalizados">
+        <button type="button" class="small" id="add5">+5</button>
+        <button type="button" class="primary" id="customStart"></button>
+      </div>
+    </section>
+    </div>
+
     <aside>
+      <section class="card stack">
+        <div><h2 data-icon="🌿">Check-in de autocuidado</h2><div class="muted" id="tip"></div></div>
+        <div class="care" id="care"></div>
+        <button type="button" class="small" id="tipBtn">Próxima dica</button>
+      </section>
       <section class="card">
-        <h2>Estacionamento de ideias</h2>
+        <h2 data-icon="💡">Caixa de ideias</h2>
         <p class="muted" style="margin:0 0 10px">Surgiu outra coisa? Anote aqui e volte ao foco.</p>
         <form id="ideaForm" class="row" style="flex-wrap:nowrap">
           <input type="text" id="idea" maxlength="120" aria-label="Nova ideia" placeholder="Responder o e-mail depois">
-          <button>Guardar</button>
+          <button data-icon="📥">Guardar</button>
         </form>
+        <label for="due" class="muted" style="margin:10px 0 4px;font-weight:400">📅 Quando quer lançar? (opcional)</label>
+        <input type="date" id="due">
         <ul id="ideas" style="margin-top:12px"></ul>
+        <div class="row" style="margin-top:12px"><button type="button" class="small" id="copyIdeas">Copiar tudo</button><button type="button" class="small" id="saveIdeas">Baixar</button><button type="button" class="small" id="clearIdeas">Limpar concluídas</button></div>
       </section>
       <section class="card">
-        <h2>Hoje</h2>
+        <h2 data-icon="🌤️">Colheita de hoje</h2>
+        <div class="stats"><div><b id="statMin">0</b>minutos focados</div><div><b id="statDone">0</b>blocos concluídos</div></div>
         <div class="muted" id="summary" style="margin-bottom:10px"></div>
         <ul id="log"></ul>
         <button class="small" id="copyBtn" style="margin-top:12px" hidden>Copiar resumo do dia</button>
+        <button class="small" id="clearDay" style="margin-top:12px" hidden>Limpar dia</button>
       </section>
     </aside>
   </main>
 
-  <footer class="muted" style="text-align:center">Desenvolvido por <b>Rafael Mafra</b> · FocoTime versão 1.0.0</footer>
+  <section class="card" id="timeline" hidden>
+    <h2 data-icon="🗓️">Linha do tempo das ideias</h2>
+    <div class="muted" style="margin-bottom:10px">A barra vai do dia em que a ideia nasceu até o lançamento. A linha vermelha é hoje.</div>
+    <div class="gantt" id="gantt" tabindex="0" aria-label="Linha do tempo das ideias"></div>
+  </section>
+
+  <footer class="muted" style="text-align:center">Desenvolvido por <b>Rafael Mafra</b> · FocoTime versão 1.1.0<br>Seus dados ficam apenas neste navegador.</footer>
 </div>
 
 <div class="overlay" id="overlay" hidden>
@@ -147,9 +223,10 @@ li{display:flex;justify-content:space-between;gap:10px;align-items:center;border
 <script>
 const $ = id => document.getElementById(id);
 const KEY = 'mare.v1', MIN = 60000, MAX_EXT = 2;
-const blank = () => ({sound:true, minutes:25, session:null, log:[], ideas:[], nexts:{}});
+const blank = () => ({sound:true, minutes:30, session:null, log:[], ideas:[], nexts:{}});
 let S = blank();
 try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch(e) {}
+S.ideas = S.ideas.map(i => typeof i==='string' ? {t:i, done:false} : i).map(i => ({due:'', at:Date.now(), ...i}));
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} };
 const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const clock = ms => { const s = Math.ceil(Math.abs(ms)/1000); return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); };
@@ -238,10 +315,17 @@ function finish(done, next){
   S.session = null; save(); keepAwake(false); closeDialog(); $('banner').hidden = true; render();
 }
 
+/* ---------- ícones (via CSS, para não se perderem quando o texto do botão muda) ---------- */
+const ICONS = {miniBtn:'🪟',installBtn:'📌',shareBtn:'🔗',zenBtn:'🧘',testBtn:'🔔',themeBtn:'🌓',notifyBtn:'📣',
+  startBtn:'▶️',plusBtn:'➕',resetBtn:'🔄',doneBtn:'✅',stopBtn:'📝',bannerOk:'👍',customStart:'▶️',tipBtn:'💡',
+  copyIdeas:'📋',saveIdeas:'💾',clearIdeas:'🧹',copyBtn:'📋',clearDay:'🗑️',
+  dBreak:'🌿',dBreak10:'☕',dDone:'✅',dMore:'⏱️',dKeep:'▶️',dOk:'⏳',dSave:'💾',dBack:'↩️',dInstall:'⬇️',dClose:'✖️',shCopy:'📋',shSend:'📤'};
+const decorate = () => Object.entries(ICONS).forEach(([id,i])=>{ const el=$(id); if(el) el.dataset.icon=i; });
+
 /* ---------- diálogos ---------- */
 function openDialog(html, color){
   $('dialog').style.setProperty('--c', color || 'var(--tide)');
-  $('dialog').innerHTML = html; $('overlay').hidden = false;
+  $('dialog').innerHTML = html; $('overlay').hidden = false; decorate();
   const f = $('dialog').querySelector('input[type=text],button'); if(f) f.focus();
 }
 function closeDialog(){ $('overlay').hidden = true; $('dialog').innerHTML=''; }
@@ -258,18 +342,20 @@ function endDialog(level){
       <input type="text" id="next" maxlength="120" placeholder="Ex.: conferir os números da tabela 2"></div>
     <div class="row">
       <button class="primary" id="dBreak">Fazer pausa de 5 min</button>
+      <button id="dBreak10">Pausa de 10 min</button>
       <button id="dDone">Terminei a tarefa</button>
       ${up ? '<button id="dKeep">Continuar cronômetro</button>' : left>0 ? `<button id="dMore">Mais 10 min (${left} ${left>1?'restantes':'restante'})</button>` : ''}
     </div>
     <div class="muted" id="dErr">${up ? 'Aviso volta em 45 min.' : left>0 ? 'Para estender, escreva o próximo passo.' : 'As extensões desta sessão acabaram.'}</div>`,
     level===1 ? 'var(--warn)' : 'var(--over)');
   const next = () => $('next').value.trim();
-  on('dBreak', ()=>{ const n=next(); finish(false,n); startBreak(5); checklist(); });
+  const pause = m => { const n=next(); finish(false,n); startBreak(m); checklist(); };
+  on('dBreak', ()=>pause(5)); on('dBreak10', ()=>pause(10));
   on('dDone', ()=>finish(true));
   on('dKeep', closeDialog);
   on('dMore', ()=>{
     if(!next()){ $('dErr').textContent = 'Escreva o próximo passo para liberar mais 10 min.'; $('next').focus(); return; }
-    S.nexts[s.task] = next(); s.ext++; s.total = elapsed(s) + 10*MIN; s.fired = {body:s.fired.body}; save(); closeDialog(); render();
+    S.nexts[s.task] = next(); s.ext++; s.total = elapsed(s) + 10*MIN; s.fired = Object.fromEntries(Object.entries(s.fired).filter(([k])=>k.startsWith('care'))); save(); closeDialog(); render();
   });
 }
 function checklist(){
@@ -288,7 +374,7 @@ function stopDialog(){
   on('dSave', ()=>finish(false, $('next').value.trim()));
   on('dBack', closeDialog);
 }
-function banner(text){ $('banner').textContent = text; $('banner').hidden = false; chime(1); notify(text); }
+function banner(text){ $('bannerText').textContent = text; $('banner').hidden = false; chime(1); notify(text); }
 
 /* ---------- laço ---------- */
 function tick(){
@@ -301,6 +387,10 @@ function tick(){
   $('status').textContent = s.pausedAt ? 'Pausado' : up ? 'Cronômetro' : left<=0 ? 'Estourou' : s.kind==='break' ? 'Pausa' : 'Em foco';
   $('dial').classList.toggle('pulse', !up && left<=0 && !s.pausedAt);
   document.title = text + ' · ' + s.task;
+  $('endsAt').textContent = up || left<=0 || s.pausedAt ? '' : 'Termina às ' + hhmm(Date.now()+left);
+  $('breath').hidden = s.kind!=='break';
+  $('breath').textContent = Math.floor(e/5000)%2 ? 'Solte o ar devagar pela boca…' : 'Inspire suavemente pelo nariz…';
+  $('plusBtn').hidden = up || left<=0 || s.kind==='break';
   setBadge(up ? Math.max(1, Math.floor(e/MIN)) : left>0 ? Math.ceil(left/MIN) : '!');
   if(s.pausedAt) return;
   const once = (k, fn) => { if(!s.fired[k]){ s.fired[k]=true; fn(); save(); } };
@@ -309,13 +399,14 @@ function tick(){
     return;
   }
   if(up){
+    const care = Math.floor(e/(20*MIN)); if(care>0) once('care'+care, ()=>banner('Check-in: um gole de água, ombros soltos e olhar longe por 20 s.'));
     const block = Math.floor(e/(45*MIN));
     if(block>0) once('up'+block, ()=>{ chime(2); notify('Você está há '+mins(e)+' min em "'+s.task+'".'); endDialog(2); });
     return;
   }
   if(left<=5*MIN && left>MIN && s.total>5*MIN) once('w5', ()=>banner('Faltam 5 minutos. Comece a fechar o raciocínio.'));
   if(left<=MIN && left>0 && s.total>MIN) once('w1', ()=>banner('Falta 1 minuto. Anote onde parou.'));
-  if(e>=50*MIN) once('body', ()=>banner('50 minutos seguidos. Água, postura e banheiro.'));
+  const care = Math.floor(e/(20*MIN)); if(care>0 && left>MIN) once('care'+care, ()=>banner('Check-in: um gole de água, ombros soltos e olhar longe por 20 s. O relógio segue.'));
   const alarm = level => { $('banner').hidden = true; chime(level); notify('Tempo estourado em "'+s.task+'".'); endDialog(level); };
   if(over>=10*MIN){ once('l3', ()=>{ s.fired.l1=s.fired.l2=true; alarm(3); });
     if(Date.now()-(s.lastRing||0) > MIN){ s.lastRing = Date.now(); chime(3); if($('overlay').hidden) endDialog(3); } }
@@ -324,38 +415,94 @@ function tick(){
 }
 
 /* ---------- tela ---------- */
-const PRESETS = [0,10,15,25,45];
+const PRESETS = [[5,'Aquecer','Vencer a inércia','🔥'],[15,'Só começar','Um passo pequeno','🚀'],[20,'Ritmo curto','Tarefa rápida','🏃'],[30,'Foco leve','Ritmo sustentável','🍃'],[45,'Imersão','Trabalho focado','🤿'],[60,'Hora cheia','Tarefa densa','🧱'],[90,'Fluxo profundo','Com check-ins','🧠'],[0,'Cronômetro','Sem prazo','♾️']];
+const TIPS = ['Beba um gole de água sem parar o que está fazendo.','Solte os ombros e destrave a mandíbula.','Olhe para algo a 6 metros por 20 segundos.','Apoie os dois pés no chão e respire fundo duas vezes.','Está com fome? Um lanche agora evita a queda depois.'];
+const CARE = [['water','Gole de água','💧'],['jaw','Soltar ombros','😌'],['eyes','Olhar longe','🔭']];
+let tipIndex = 0;
+const hhmm = t => new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+const today = () => new Date().toDateString();
+function careCount(){ if(!S.care || S.care.day!==today()) S.care = {day:today(), water:0, jaw:0, eyes:0}; return S.care; }
 function preview(){
   if(S.session) return;
   draw(clock(S.minutes*MIN), S.minutes ? Math.min(S.minutes,60)/60 : 0, 'var(--ring)');
   $('status').textContent = S.minutes ? 'Pronto' : 'Cronômetro';
+  $('endsAt').textContent = S.minutes ? 'Começando agora, termina às ' + hhmm(Date.now()+S.minutes*MIN) : '';
+  $('breath').hidden = true;
   $('dial').classList.remove('pulse');
 }
 function setMinutes(m){
   if(S.session) return;
-  S.minutes = Math.max(0, Math.min(99, m)); save(); render();
+  S.minutes = Math.max(0, Math.min(180, m)); save(); render();
 }
+/* ---------- linha do tempo das ideias ---------- */
+const DAY = 86400000;
+const dayOf = t => { const d = new Date(t); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())/DAY; };
+const dueDay = v => Date.parse(v+'T00:00:00Z')/DAY;
+const short = n => new Date(n*DAY).toLocaleDateString('pt-BR',{timeZone:'UTC',day:'2-digit',month:'short'});
+let ganttSig = '';
+function gantt(){
+  $('timeline').hidden = !S.ideas.length;
+  const now = dayOf(Date.now());
+  const rows = S.ideas.map(x => {
+    const born = dayOf(x.at), end = x.due ? dueDay(x.due) : x.done ? born : now;
+    const state = x.done ? ['ok','Lançada'] : !x.due ? ['open','Sem data'] : end<now ? ['late','Atrasada'] : ['', end===now ? 'É hoje' : 'Faltam '+(end-now)+(end-now>1?' dias':' dia')];
+    return {x, from:Math.min(born,end), to:Math.max(born,end), state};
+  }).sort((a,b)=>a.from-b.from || a.to-b.to);
+  const first = Math.max(now-180, Math.min(now-3, ...rows.map(r=>r.from)));
+  const last = Math.min(now+365, Math.max(now+21, ...rows.map(r=>r.to+8)));
+  const pos = n => `calc(${n-first} * var(--d))`;
+  let head = '', back = '';
+  for(let n=first; n<=last; n++){
+    const d = new Date(n*DAY), num = d.getUTCDate(), month = num===1 || n===first;
+    head += `<div class="g-day${n===now?' today':''}">${month?`<em>${d.toLocaleDateString('pt-BR',{timeZone:'UTC',month:'long'})}</em>`:''}<span>${num}</span></div>`;
+    if(d.getUTCDay()===0 || d.getUTCDay()===6) back += `<div class="g-we" style="left:${pos(n)}"></div>`;
+  }
+  const body = rows.map(r => {
+    const from = Math.max(r.from, first), to = Math.max(from, Math.min(r.to, last));
+    return `<div class="g-row"><div class="g-bar ${r.state[0]}" style="left:${pos(from)};min-width:calc(${to-from+1} * var(--d))"><b>${esc(r.x.t)}</b><span class="pill">${r.state[1]}</span><span class="muted">${short(r.from)}${r.x.due?' → '+short(dueDay(r.x.due)):''}</span></div></div>`;
+  }).join('');
+  const sig = head.length + body;
+  if(sig===ganttSig) return;
+  ganttSig = sig;
+  $('gantt').innerHTML = `<div class="g-in" style="width:calc(${last-first+1} * var(--d))">${back}<div class="g-head">${head}</div>${body}<div class="g-now" style="left:calc(${now-first} * var(--d) + var(--d) / 2)"></div></div>`;
+  $('gantt').scrollLeft = Math.max(0, (now-first-3)*34);
+}
+
 function render(){
   const s = S.session;
   $('setup').hidden = !!s; $('idleBtns').hidden = !!s; $('runBtns').hidden = !s;
   if(s){
     $('pauseBtn').textContent = s.pausedAt ? 'Retomar' : 'Pausar';
     $('doneBtn').textContent = s.kind==='break' ? 'Encerrar pausa' : 'Terminei';
-    $('pauseBtn').hidden = $('stopBtn').hidden = s.kind==='break';
+    $('pauseBtn').hidden = $('stopBtn').hidden = $('resetBtn').hidden = $('plusBtn').hidden = s.kind==='break';
   }
-  $('presets').innerHTML = PRESETS.map(m=>`<button type="button" data-m="${m}" aria-pressed="${S.minutes===m}">${m ? m+' min' : 'Cronômetro'}</button>`).join('');
+  $('presets').innerHTML = PRESETS.map(([m,n,d,ic])=>`<button type="button" data-m="${m}" aria-pressed="${S.minutes===m}"><b data-icon="${ic}">${m ? m+'m' : 'Livre'}</b><span>${n}</span><span class="muted">${d}</span></button>`).join('');
+  $('quick').hidden = !!s;
+  $('range').value = S.minutes;
+  $('customStart').textContent = S.minutes ? `Iniciar ${S.minutes} min` : 'Iniciar cronômetro';
+  $('tip').textContent = TIPS[tipIndex % TIPS.length];
+  const c = careCount();
+  $('care').innerHTML = CARE.map(([k,n,ic])=>`<button type="button" data-care="${k}"><span aria-hidden="true">${ic}</span>${n}<br><b>${c[k]}x</b></button>`).join('');
   $('dial').classList.toggle('running', !!s);
   $('hint').textContent = s ? 'O botão do mostrador pausa e retoma.' : 'Gire o aro para ajustar os minutos. Em 00:00 vira cronômetro.';
   $('knob').setAttribute('aria-label', !s ? 'Começar' : s.pausedAt ? 'Retomar' : 'Pausar');
   $('soundBtn').textContent = S.sound ? 'Som ligado' : 'Som desligado';
   $('soundBtn').setAttribute('aria-pressed', S.sound);
-  $('ideas').innerHTML = S.ideas.map((t,i)=>`<li><span>${esc(t)}</span><button class="small" data-i="${i}" aria-label="Remover ${esc(t)}">Feito</button></li>`).join('');
-
-  const today = S.log.filter(l=>new Date(l.at).toDateString()===new Date().toDateString());
-  const sum = today.reduce((a,l)=>a+l.real,0);
-  $('summary').textContent = today.length ? `${mins(sum)} min de foco em ${today.length} ${today.length>1?'sessões':'sessão'}` : 'Nenhuma sessão ainda. A primeira aparece aqui.';
-  $('log').innerHTML = today.map(l=>`<li><span>${esc(l.task)}<br><span class="muted">${l.planned?'previsto '+mins(l.planned)+' min':'cronômetro'} · real ${mins(l.real)} min${l.done?' · concluída':''}</span></span>${l.planned&&l.real>l.planned+MIN?`<span class="over-t">+${mins(l.real-l.planned)} min</span>`:''}</li>`).join('');
-  $('copyBtn').hidden = !today.length;
+  $('soundBtn').dataset.icon = S.sound ? '🔊' : '🔇';
+  $('pauseBtn').dataset.icon = s && s.pausedAt ? '▶️' : '⏸️';
+  decorate();
+  $('ideas').innerHTML = S.ideas.map((x,i)=>`<li><label class="${x.done?'done-idea':''}"><input type="checkbox" data-i="${i}" ${x.done?'checked':''}>${esc(x.t)}</label><input type="date" data-due="${i}" value="${x.due}" aria-label="Data de lançamento de ${esc(x.t)}"></li>`).join('');
+  gantt();
+  $('copyIdeas').hidden = !S.ideas.length;
+  $('saveIdeas').hidden = !S.ideas.length || window.top!==window; // a página publicada em quadro não permite baixar
+  $('clearIdeas').hidden = !S.ideas.some(x=>x.done);
+  const today_ = S.log.filter(l=>new Date(l.at).toDateString()===today());
+  const sum = today_.reduce((a,l)=>a+l.real,0);
+  $('statMin').textContent = today_.length ? mins(sum) : 0;
+  $('statDone').textContent = today_.filter(l=>l.done).length;
+  $('summary').textContent = today_.length ? '' : 'Nenhuma sessão ainda. A primeira aparece aqui.';
+  $('log').innerHTML = today_.map(l=>`<li><span>${esc(l.task)}<br><span class="muted">${l.planned?'previsto '+mins(l.planned)+' min':'cronômetro'} · real ${mins(l.real)} min${l.done?' · concluída':''}</span></span>${l.planned&&l.real>l.planned+MIN?`<span class="over-t">+${mins(l.real-l.planned)} min</span>`:''}</li>`).join('');
+  $('copyBtn').hidden = $('clearDay').hidden = !today_.length;
 
   const last = S.log.filter(l=>l.planned).slice(0,10);
   if(last.length>=3){
@@ -374,7 +521,7 @@ function showResume(){
 }
 
 /* ---------- eventos ---------- */
-$('presets').onclick = e => { const m = e.target.dataset.m; if(m!==undefined) setMinutes(+m); };
+$('presets').onclick = e => { const b = e.target.closest('[data-m]'); if(!b) return; setMinutes(+b.dataset.m); go(); };
 $('task').oninput = showResume;
 const go = () => { $('banner').hidden = true; start($('task').value.trim(), S.minutes); };
 $('startBtn').onclick = go;
@@ -398,8 +545,94 @@ $('dial').onkeydown = e => { const d = {ArrowUp:1,ArrowRight:1,ArrowDown:-1,Arro
 $('doneBtn').onclick = () => finish(true);
 $('stopBtn').onclick = stopDialog;
 $('soundBtn').onclick = () => { S.sound=!S.sound; save(); render(); chime(1); };
-$('ideaForm').onsubmit = e => { e.preventDefault(); const v=$('idea').value.trim(); if(!v) return; S.ideas.push(v); $('idea').value=''; save(); render(); };
-$('ideas').onclick = e => { const i=e.target.dataset.i; if(i===undefined) return; S.ideas.splice(+i,1); save(); render(); };
+$('ideaForm').onsubmit = e => { e.preventDefault(); const v=$('idea').value.trim(); if(!v) return; S.ideas.push({t:v, done:false, at:Date.now(), due:$('due').value}); $('idea').value=''; $('due').value=''; save(); render(); };
+$('ideas').onchange = e => {
+  const {i, due} = e.target.dataset;
+  if(due!==undefined) S.ideas[+due].due = e.target.value;
+  else if(i!==undefined) S.ideas[+i].done = e.target.checked;
+  else return;
+  save(); render();
+};
+const ideaLine = x => (x.done?'[x] ':'[ ] ') + x.t + ' (criada em ' + short(dayOf(x.at)) + (x.due ? ', lançar em ' + short(dueDay(x.due)) : '') + ')';
+const copy = async (btn, text) => { const old = btn.textContent; try{ await navigator.clipboard.writeText(text); btn.textContent='Copiado'; }catch(e){ btn.textContent='Não foi possível copiar'; } setTimeout(()=>btn.textContent=old, 2000); };
+$('copyIdeas').onclick = () => copy($('copyIdeas'), S.ideas.map(ideaLine).join('\n'));
+$('saveIdeas').onclick = async () => {
+  const d = new Date(), name = `caixa-de-ideias-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.txt`;
+  const text = '\ufeffCaixa de ideias · FocoTime · ' + d.toLocaleDateString('pt-BR') + '\r\n\r\n' + S.ideas.map(ideaLine).join('\r\n') + '\r\n';
+  if(window.showSaveFilePicker){   // Chrome e Edge: a pessoa escolhe a pasta e o nome
+    try{
+      const file = await showSaveFilePicker({id:'ideias', suggestedName:name, types:[{description:'Texto', accept:{'text/plain':['.txt']}}]});
+      const w = await file.createWritable(); await w.write(text); await w.close();
+      banner('Ideias salvas em "' + file.name + '".');
+    }catch(e){ if(e.name!=='AbortError') banner('Não foi possível salvar. Use Copiar tudo.'); }
+    return;
+  }
+  const a = document.createElement('a');   // outros navegadores: vai para Downloads
+  a.href = URL.createObjectURL(new Blob([text],{type:'text/plain'})); a.download = name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+};
+$('clearIdeas').onclick = () => { S.ideas = S.ideas.filter(x=>!x.done); save(); render(); };
+let armed = 0;
+$('clearDay').onclick = () => {
+  if(Date.now()-armed > 4000){ armed = Date.now(); $('clearDay').textContent = 'Clique de novo para apagar'; setTimeout(()=>$('clearDay').textContent='Limpar dia', 4000); return; }
+  armed = 0; $('clearDay').textContent = 'Limpar dia'; S.log = S.log.filter(l=>new Date(l.at).toDateString()!==today()); save(); render();
+};
+$('range').oninput = () => setMinutes(+$('range').value);
+$('minus5').onclick = () => setMinutes(S.minutes-5);
+$('add5').onclick = () => setMinutes(S.minutes+5);
+$('customStart').onclick = () => go();
+$('tipBtn').onclick = () => { tipIndex++; render(); };
+$('care').onclick = e => { const b = e.target.closest('[data-care]'); if(!b) return; careCount()[b.dataset.care]++; save(); render(); };
+$('bannerOk').onclick = () => $('banner').hidden = true;
+$('plusBtn').onclick = () => { const s=S.session; s.total += 5*MIN; delete s.fired.w5; delete s.fired.w1; save(); $('banner').hidden = true; render(); };
+$('resetBtn').onclick = () => { const s=S.session; Object.assign(s,{startedAt:Date.now(), pausedMs:0, pausedAt:null, total:s.planned, ext:0, fired:{}}); save(); $('banner').hidden = true; render(); };
+
+/* ---------- tema, Zen, som, atalhos ---------- */
+const applyPrefs = () => {
+  if(S.theme) document.documentElement.dataset.theme = S.theme;
+  document.body.classList.toggle('zen', !!S.zen); $('zenBtn').setAttribute('aria-pressed', !!S.zen);
+};
+$('themeBtn').onclick = () => {
+  const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme==='dark' : matchMedia('(prefers-color-scheme:dark)').matches;
+  S.theme = dark ? 'light' : 'dark'; save(); applyPrefs();
+};
+$('zenBtn').onclick = () => { S.zen = !S.zen; save(); applyPrefs(); };
+$('testBtn').onclick = () => { if(!S.sound){ banner('O som está desligado. Ligue para testar.'); return; } chime(2); };
+document.addEventListener('keydown', e => {
+  if(e.ctrlKey || e.metaKey || e.altKey || !$('overlay').hidden || e.target.closest('input,textarea')) return;
+  const k = e.key.toLowerCase();
+  if(k===' ' && !e.target.closest('button')){ e.preventDefault(); $('knob').click(); }
+  if(k==='m') $('soundBtn').click();
+  if(k==='z') $('zenBtn').click();
+  if(k==='p' && !$('miniBtn').hidden) $('miniBtn').click();
+});
+
+/* ---------- instalar e compartilhar ---------- */
+const SITE = 'https://rjmafra.github.io/focotime/';
+let installEvent = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; });
+$('installBtn').onclick = () => {
+  openDialog(`<h3 id="dTitle">Fixar na barra de tarefas</h3>
+    <ol style="margin:0;padding-left:20px"><li style="display:list-item;border:0">Instale: menu ⋮ do Chrome → Transmitir, salvar e compartilhar → Instalar página como app.</li>
+    <li style="display:list-item;border:0">Com o app aberto, clique com o botão direito no ícone e escolha Fixar na barra de tarefas.</li></ol>
+    <div class="muted">O ícone mostra os minutos. Para ver os segundos sobre outros programas, use o mini relógio.</div>
+    <div class="row">${installEvent ? '<button class="primary" id="dInstall">Instalar agora</button>' : ''}<button id="dClose">Fechar</button></div>`);
+  on('dInstall', async () => { try{ await installEvent.prompt(); }catch(e){} installEvent=null; closeDialog(); });
+  on('dClose', closeDialog);
+};
+$('shareBtn').onclick = () => {
+  openDialog(`<h3 id="dTitle">Compartilhar o FocoTime</h3>
+    <div><label for="shTask">Sugerir uma atividade (opcional)</label><input type="text" id="shTask" maxlength="70"></div>
+    <div class="muted">O link leva o tempo selecionado agora${S.minutes?' ('+S.minutes+' min)':''}.</div>
+    <input type="text" id="shUrl" readonly aria-label="Link para compartilhar">
+    <div class="row"><button class="primary" id="shCopy">Copiar link</button>${navigator.share?'<button id="shSend">Enviar…</button>':''}<button id="dClose">Fechar</button></div>`);
+  const url = () => { const q = new URLSearchParams(); if(S.minutes) q.set('min', S.minutes); const t=$('shTask').value.trim(); if(t) q.set('tarefa', t); return SITE + (q.size ? '?'+q : ''); };
+  const update = () => $('shUrl').value = url();
+  $('shTask').oninput = update; update();
+  on('shCopy', ()=>copy($('shCopy'), url()));
+  on('shSend', ()=>navigator.share({title:'FocoTime', url:url()}).catch(()=>{}));
+  on('dClose', closeDialog);
+};
 $('copyBtn').onclick = async () => {
   const txt = [...$('log').children].map(li=>li.innerText.replace(/\n+/g,' · ')).join('\n');
   try{ await navigator.clipboard.writeText(txt); $('copyBtn').textContent='Resumo copiado'; }catch(e){ $('copyBtn').textContent='Não foi possível copiar'; }
@@ -429,6 +662,12 @@ if(window.documentPictureInPicture && window.top===window){
 if(location.protocol.startsWith('http') && window.top===window){
   const link = document.createElement('link'); link.rel='manifest'; link.href='manifest.webmanifest'; document.head.append(link);
   if(navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+applyPrefs();
+const q = new URLSearchParams(location.search);
+if(!S.session){
+  const m = parseInt(q.get('min'),10); if(m>0) S.minutes = Math.min(m,180);
+  const t = q.get('tarefa'); if(t) $('task').value = t.slice(0,70);
 }
 render();
 try{ new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),500)'],{type:'text/javascript'}))).onmessage = tick; }
