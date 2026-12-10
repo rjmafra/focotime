@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="author" content="Rafael Mafra">
-<meta name="version" content="1.1.0">
+<meta name="version" content="1.1.1">
 <title>FocoTime, cronômetro de foco</title>
 <meta name="claude:search" content="Cronômetro de foco em português para pessoas com TDAH e hiperfoco. Um timer redondo giratório com dígitos grandes e um anel mostra o tempo diminuindo, alertas sobem de intensidade quando o prazo estoura, há pausas guiadas, lista para estacionar ideias e histórico de tempo previsto e real. Parecido com Time Timer e Pomodoro.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -36,6 +36,7 @@ aside{display:grid;gap:20px}
 button,input,select{font:inherit;color:inherit}
 button{background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:10px 16px;cursor:pointer;min-height:44px}
 button:hover{border-color:var(--tide)}
+button:disabled{opacity:.45;cursor:not-allowed;border-color:var(--line)}
 button.primary{background:var(--tide);border-color:var(--tide);color:var(--on-tide);font-weight:700}
 button[aria-pressed="true"]{background:var(--calm);border-color:var(--tide);font-weight:700}
 button.small{min-height:34px;padding:4px 12px;font-size:.9rem}
@@ -213,7 +214,7 @@ input[type=date]{background:var(--bg);border:1.5px solid var(--line);border-radi
     <div class="gantt" id="gantt" tabindex="0" aria-label="Linha do tempo das ideias"></div>
   </section>
 
-  <footer class="muted" style="text-align:center">Desenvolvido por <b>Rafael Mafra</b> · FocoTime versão 1.1.0<br>Seus dados ficam apenas neste navegador.</footer>
+  <footer class="muted" style="text-align:center">Desenvolvido por <b>Rafael Mafra</b> · FocoTime versão 1.1.1<br>Seus dados ficam apenas neste navegador.</footer>
 </div>
 
 <div class="overlay" id="overlay" hidden>
@@ -380,7 +381,7 @@ function banner(text){ $('bannerText').textContent = text; $('banner').hidden = 
 function tick(){
   const s = S.session; if(!s){ setBadge(null); document.title = 'FocoTime, cronômetro de foco'; return; }
   const e = elapsed(s), up = !s.total, left = s.total - e, over = -left;
-  const frac = up ? (e % (60*MIN))/(60*MIN) : left>0 ? left/s.total : 1;
+  const frac = up ? (e % (60*MIN))/(60*MIN) : left>0 ? left/(s.total-(s.base||0)) : 1;
   const color = up ? 'var(--ring)' : left<=0 ? '#ff6b85' : left<=5*MIN && s.kind==='focus' ? '#ffb547' : 'var(--ring)';
   const text = up ? clock(Math.floor(e/1000)*1000) : (left<=0 ? '+' : '') + clock(left);
   draw(text, frac, color);
@@ -391,6 +392,11 @@ function tick(){
   $('breath').hidden = s.kind!=='break';
   $('breath').textContent = Math.floor(e/5000)%2 ? 'Solte o ar devagar pela boca…' : 'Inspire suavemente pelo nariz…';
   $('plusBtn').hidden = up || left<=0 || s.kind==='break';
+  const ext = MAX_EXT - s.ext;
+  $('plusBtn').disabled = ext<1;
+  $('plusBtn').textContent = '+5 min (' + Math.max(0,ext) + ')';
+  $('resetBtn').disabled = ext<1 && !up && e>=MIN;
+  if(s.kind==='focus') $('hint').textContent = !up && ext<1 ? 'As 2 extensões desta sessão acabaram. Termine ou faça uma pausa.' : 'O botão do mostrador pausa e retoma.';
   setBadge(up ? Math.max(1, Math.floor(e/MIN)) : left>0 ? Math.ceil(left/MIN) : '!');
   if(s.pausedAt) return;
   const once = (k, fn) => { if(!s.fired[k]){ s.fired[k]=true; fn(); save(); } };
@@ -584,8 +590,22 @@ $('customStart').onclick = () => go();
 $('tipBtn').onclick = () => { tipIndex++; render(); };
 $('care').onclick = e => { const b = e.target.closest('[data-care]'); if(!b) return; careCount()[b.dataset.care]++; save(); render(); };
 $('bannerOk').onclick = () => $('banner').hidden = true;
-$('plusBtn').onclick = () => { const s=S.session; s.total += 5*MIN; delete s.fired.w5; delete s.fired.w1; save(); $('banner').hidden = true; render(); };
-$('resetBtn').onclick = () => { const s=S.session; Object.assign(s,{startedAt:Date.now(), pausedMs:0, pausedAt:null, total:s.planned, ext:0, fired:{}}); save(); $('banner').hidden = true; render(); };
+/* +5 min e Reiniciar gastam uma das MAX_EXT extensões, as mesmas da janela de fim de tempo */
+const extLeft = s => MAX_EXT - s.ext;
+const freeReset = s => !s.total || elapsed(s) < MIN;   // cronômetro livre ou início enganado
+$('plusBtn').onclick = () => { const s=S.session; if(extLeft(s)<1) return; s.ext++; s.total += 5*MIN; delete s.fired.w5; delete s.fired.w1; save(); $('banner').hidden = true; render(); };
+$('resetBtn').onclick = () => {
+  const s=S.session;
+  if(freeReset(s)) Object.assign(s,{startedAt:Date.now(), pausedMs:0, pausedAt:null, base:0, fired:{}});
+  else {
+    if(extLeft(s)<1) return;
+    // o prazo recomeça, mas o tempo já gasto continua contando no histórico e nos check-ins
+    if(s.pausedAt){ s.pausedMs += Date.now()-s.pausedAt; s.pausedAt=null; }
+    s.ext++; s.base = elapsed(s); s.total = s.base + s.planned;
+    s.fired = Object.fromEntries(Object.entries(s.fired).filter(([k])=>k.startsWith('care')));
+  }
+  save(); $('banner').hidden = true; render();
+};
 
 /* ---------- tema, Zen, som, atalhos ---------- */
 const applyPrefs = () => {

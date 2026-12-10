@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Versão** | 1.1.0 |
+| **Versão** | 1.1.1 |
 | **Data** | 10/12/2026 |
 | **Desenvolvido por** | Rafael Mafra, com apoio do Claude (Anthropic) |
 | **App** | https://rjmafra.github.io/focotime/ |
@@ -58,7 +58,7 @@ Cronômetro de foco para pessoas com TDAH, que costumam perder a noção do temp
 | A cada 20 min de foco | Check-in de autocuidado |
 | Cronômetro livre, a cada 45 min | Janela sugerindo pausa |
 
-Na janela de decisão: pausa de 5 ou 10 min, terminar a tarefa ou estender 10 min. São no máximo **2 extensões**, e cada uma exige escrever o próximo passo.
+Na janela de decisão: pausa de 5 ou 10 min, terminar a tarefa ou estender 10 min. São no máximo **2 extensões** por sessão. O limite é compartilhado entre a janela de decisão (que exige escrever o próximo passo), o botão **+5 min** e o **Reiniciar**. Reiniciar no primeiro minuto, ou no cronômetro livre, não gasta extensão. Ao reiniciar, o prazo recomeça e o tempo já gasto continua no histórico.
 
 ### 2.4 Autocuidado
 - Contadores diários: gole de água 💧, soltar ombros 😌 e olhar longe 🔭.
@@ -152,18 +152,22 @@ Chave `mare.v1` no `localStorage` (nome da primeira versão, mantido para não p
 - Alertas só funcionam com o app aberto.
 - Sem sincronização entre aparelhos; limpar os dados do navegador apaga o histórico.
 - O número no ícone não mostra segundos.
-- O botão **+5 min** (antes do fim) e **Reiniciar** não contam no limite de 2 extensões, então é possível contornar a proteção contra o hiperfoco.
+- No cronômetro livre, **Reiniciar** zera o tempo e a contagem dos avisos de 45 minutos.
+- Encerrar a sessão e começar outra renova as 2 extensões.
 - O app ainda não foi validado com usuários com TDAH, e não substitui acompanhamento profissional.
 
 ## 8. Próximos passos sugeridos
 
 1. Testar durante uma semana com 5 pessoas com TDAH.
 2. Medir se o alerta de +10 min ajuda a parar ou faz a pessoa fechar o app.
-3. Decidir se o +5 min e o Reiniciar devem entrar no limite de extensões.
+3. Observar se o limite compartilhado de extensões é entendido ou frustra.
 4. Avaliar backup ou sincronização dos dados.
 5. Conferir se o nome FocoTime está livre para uso como marca.
 
 ## 9. Histórico de versões
+
+**1.1.1** (10/12/2026)
+- **+5 min** e **Reiniciar** passam a contar no limite de 2 extensões.
 
 **1.1.0** (10/12/2026)
 - Início em 1 clique com 8 cards, ajuste fino até 180 min.

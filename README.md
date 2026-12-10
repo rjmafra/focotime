@@ -1,4 +1,4 @@
-# FocoTime 1.1.0
+# FocoTime 1.1.1
 
 Cronômetro de foco para pessoas com TDAH e hiperfoco.
 
