@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Versão** | 1.1.1 |
+| **Versão** | 1.1.2 |
 | **Data** | 10/12/2026 |
 | **Desenvolvido por** | Rafael Mafra, com apoio do Claude (Anthropic) |
 | **App** | https://rjmafra.github.io/focotime/ |
@@ -79,7 +79,7 @@ Na janela de decisão: pausa de 5 ou 10 min, terminar a tarefa ou estender 10 mi
 ### 2.7 Barra de tarefas e janela flutuante
 - App instalável (PWA).
 - Número no ícone com os minutos restantes ou decorridos, e um ponto quando o tempo estoura.
-- Mini relógio flutuante, sempre visível, com minutos e segundos.
+- Mini relógio flutuante, sempre visível, com minutos e segundos. Em janela baixa, mostra só o tempo e uma linha de progresso, para ficar sobre a barra de tarefas; ao aumentar a janela, volta o mostrador redondo.
 - Tempo também no título da aba.
 
 ### 2.8 Preferências e compartilhamento
@@ -152,6 +152,7 @@ Chave `mare.v1` no `localStorage` (nome da primeira versão, mantido para não p
 - Alertas só funcionam com o app aberto.
 - Sem sincronização entre aparelhos; limpar os dados do navegador apaga o histórico.
 - O número no ícone não mostra segundos.
+- O mini relógio não se encaixa dentro da barra de tarefas nem escolhe a própria posição: a pessoa arrasta até o local desejado.
 - No cronômetro livre, **Reiniciar** zera o tempo e a contagem dos avisos de 45 minutos.
 - Encerrar a sessão e começar outra renova as 2 extensões.
 - O app ainda não foi validado com usuários com TDAH, e não substitui acompanhamento profissional.
@@ -165,6 +166,10 @@ Chave `mare.v1` no `localStorage` (nome da primeira versão, mantido para não p
 5. Conferir se o nome FocoTime está livre para uso como marca.
 
 ## 9. Histórico de versões
+
+**1.1.2** (10/12/2026)
+- Blocos redimensionados: relógio alinhado ao início rápido e autocuidado, e cards de início do mesmo tamanho.
+- Mini relógio flutuante em formato fino.
 
 **1.1.1** (10/12/2026)
 - **+5 min** e **Reiniciar** passam a contar no limite de 2 extensões.
